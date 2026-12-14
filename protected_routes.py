@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends
 
-from auth_dependencies import get_required_access_token
+from auth_dependencies import get_current_user
 
 
 public_router = APIRouter(prefix="/public", tags=["Public"])
@@ -13,5 +13,9 @@ def public_info():
 
 
 @protected_router.get("/profile")
-def profile(token: str = Depends(get_required_access_token)):
-    return {"message": "Access token received"}
+def profile(user: dict = Depends(get_current_user)):
+    return {
+        "id": user.get("id"),
+        "email": user.get("email"),
+        "created_at": user.get("created_at"),
+    }

@@ -1,7 +1,9 @@
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+from supabase_auth.errors import AuthInvalidJwtError
 
 import main
 
@@ -11,6 +13,14 @@ class ProtectedRouteTests(unittest.TestCase):
         self.init_patch = patch("main.initialize_supabase_client")
         self.init_patch.start()
         self.addCleanup(self.init_patch.stop)
+
+        self.auth_client = SimpleNamespace(auth=SimpleNamespace())
+        self.supabase_patch = patch(
+            "auth_dependencies.get_supabase_client",
+            return_value=self.auth_client,
+        )
+        self.supabase_patch.start()
+        self.addCleanup(self.supabase_patch.stop)
 
         self.client = TestClient(main.app)
         self.client.__enter__()
@@ -42,14 +52,43 @@ class ProtectedRouteTests(unittest.TestCase):
                     {"error": "Access token required"},
                 )
 
-    def test_profile_extracts_bearer_token(self):
+    def test_profile_returns_verified_user_data(self):
+        user = {
+            "id": "user-123",
+            "email": "valid@example.com",
+            "created_at": "2026-01-02T03:04:05Z",
+            "user_metadata": {"private": "not returned"},
+        }
+        self.auth_client.auth.get_user = lambda token: SimpleNamespace(user=user)
+
         response = self.client.get(
             "/protected/profile",
-            headers={"Authorization": "Bearer not-yet-verified"},
+            headers={"Authorization": "Bearer valid-access-token"},
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"message": "Access token received"})
+        self.assertEqual(
+            response.json(),
+            {
+                "id": "user-123",
+                "email": "valid@example.com",
+                "created_at": "2026-01-02T03:04:05Z",
+            },
+        )
+
+    def test_profile_rejects_an_invalid_or_expired_token(self):
+        def reject_token(token):
+            raise AuthInvalidJwtError("provider-specific details")
+
+        self.auth_client.auth.get_user = reject_token
+
+        response = self.client.get(
+            "/protected/profile",
+            headers={"Authorization": "Bearer tampered-token"},
+        )
+
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.json(), {"error": "Invalid or expired token"})
 
 
 if __name__ == "__main__":
