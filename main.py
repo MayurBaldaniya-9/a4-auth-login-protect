@@ -7,6 +7,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from auth_routes import router as auth_router
+from protected_routes import protected_router, public_router
 from supabase_client import initialize_supabase_client
 
 
@@ -27,6 +28,8 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(auth_router)
+app.include_router(public_router)
+app.include_router(protected_router)
 
 
 @app.exception_handler(HTTPException)
