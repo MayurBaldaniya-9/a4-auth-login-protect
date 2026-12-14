@@ -1,6 +1,9 @@
-from fastapi import APIRouter, HTTPException
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Response
 from supabase_auth.errors import AuthError
 
+from auth_dependencies import get_current_user, get_required_access_token
+from auth_service import sign_out_access_token
 from models import Credentials, public_user_data
 from supabase_client import get_supabase_client
 
@@ -61,3 +64,28 @@ def log_in(credentials: Credentials):
         "refresh_token": response.session.refresh_token,
         "user": public_user_data(response.user),
     }
+
+
+@router.post("/logout", status_code=204)
+def log_out(
+    token: str = Depends(get_required_access_token),
+    user: dict = Depends(get_current_user),
+):
+    try:
+        sign_out_access_token(token)
+    except httpx.HTTPStatusError as error:
+        if error.response.status_code == 401:
+            raise HTTPException(
+                status_code=401,
+                detail="Invalid or expired token",
+            ) from error
+        raise HTTPException(
+            status_code=502,
+            detail="Supabase logout failed",
+        ) from error
+    except httpx.RequestError as error:
+        raise HTTPException(
+            status_code=502,
+            detail="Supabase logout service unavailable",
+        ) from error
+    return Response(status_code=204)

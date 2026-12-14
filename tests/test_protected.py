@@ -90,6 +90,21 @@ class ProtectedRouteTests(unittest.TestCase):
         self.assertEqual(response.status_code, 401)
         self.assertEqual(response.json(), {"error": "Invalid or expired token"})
 
+    def test_dashboard_uses_the_same_token_verification_dependency(self):
+        user = {"id": "user-456", "email": "dashboard@example.com"}
+        self.auth_client.auth.get_user = lambda token: SimpleNamespace(user=user)
+
+        response = self.client.get(
+            "/protected/dashboard",
+            headers={"Authorization": "Bearer valid-access-token"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {"message": "Welcome to your dashboard", "user_id": "user-456"},
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
