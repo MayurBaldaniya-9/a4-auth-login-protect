@@ -71,11 +71,17 @@ class AuthRouteTests(unittest.TestCase):
         )
 
     def test_missing_fields_return_400(self):
-        response = self.client.post("/auth/signup", json={"email": ""})
+        missing = self.client.post("/auth/signup", json={"email": ""})
+        empty = self.client.post(
+            "/auth/signup",
+            json={"email": "", "password": ""},
+        )
 
-        self.assertEqual(response.status_code, 400)
+        self.assertEqual(missing.status_code, 400)
+        self.assertEqual(missing.json(), {"error": "Invalid request body"})
+        self.assertEqual(empty.status_code, 400)
         self.assertEqual(
-            response.json(),
+            empty.json(),
             {"error": "Email and password are required"},
         )
 

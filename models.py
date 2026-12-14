@@ -2,8 +2,8 @@ from pydantic import BaseModel
 
 
 class Credentials(BaseModel):
-    email: str = ""
-    password: str = ""
+    email: str
+    password: str
 
 
 def public_user_data(user):
