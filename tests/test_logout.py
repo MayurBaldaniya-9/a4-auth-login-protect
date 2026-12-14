@@ -5,6 +5,7 @@ from unittest.mock import patch
 import httpx
 from fastapi.testclient import TestClient
 
+import auth_service
 import main
 
 
@@ -67,6 +68,27 @@ class LogoutRouteTests(unittest.TestCase):
         self.assertEqual(
             response.json(),
             {"error": "Supabase logout service unavailable"},
+        )
+
+    def test_logout_sends_the_bearer_token_to_supabase_auth(self):
+        request = httpx.Request("POST", "https://project.supabase.co/auth/v1/logout")
+        response = httpx.Response(204, request=request)
+        with (
+            patch(
+                "auth_service.get_supabase_config",
+                return_value=("https://project.supabase.co", "public-anon-key"),
+            ),
+            patch("auth_service.httpx.post", return_value=response) as post,
+        ):
+            auth_service.sign_out_access_token("signed-user-token")
+
+        post.assert_called_once_with(
+            "https://project.supabase.co/auth/v1/logout",
+            headers={
+                "apikey": "public-anon-key",
+                "Authorization": "Bearer signed-user-token",
+            },
+            timeout=10.0,
         )
 
 

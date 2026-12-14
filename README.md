@@ -2,6 +2,8 @@
 
 A Python/FastAPI authentication API using Supabase Auth. Sign-up and login go through Supabase; protected API routes verify the Supabase access token before returning user information. This is a separate project and public repository from A2 and A3.
 
+**Public repository:** [MayurBaldaniya-9/a4-auth-login-protect](https://github.com/MayurBaldaniya-9/a4-auth-login-protect)
+
 ## Setup
 
 1. Create a Supabase project.
@@ -54,3 +56,16 @@ The unit tests mock Supabase responses and verify status codes, token handling, 
 ## Screenshots
 
 Add a screenshot of `/docs` with the routes and bearer-auth locks visible as `docs/swagger-auth.png` before final submission. A screenshot showing an authorized profile response should use a temporary test account; never include a real access token or refresh token in a screenshot.
+
+## Clean-clone checklist
+
+```powershell
+git clone https://github.com/MayurBaldaniya-9/a4-auth-login-protect.git
+cd a4-auth-login-protect
+Copy-Item .env.example .env
+# Add your own Supabase URL and anon/public key to .env.
+python -m pip install -r requirements.txt
+python main.py
+```
+
+`.env` is ignored by Git; each clone must supply its own Supabase project values. The test suite uses mocked Supabase responses and does not contain or require project credentials.
